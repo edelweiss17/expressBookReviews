@@ -5,6 +5,11 @@ let isValid = require("./auth_users.js").isValid;
 let users = require("./auth_users.js").users;
 const public_users = express.Router();
 
+// Internal endpoint serving raw books data for Axios requests
+public_users.get('/books', function (req, res) {
+  return res.status(200).json(books);
+});
+
 // Register a new user
 public_users.post("/register", (req, res) => {
   const username = req.body.username;
@@ -24,11 +29,10 @@ public_users.post("/register", (req, res) => {
 // Task 10: Get the book list available in the shop using Async/Await with Axios
 public_users.get('/', async function (req, res) {
   try {
-    const getBooks = () => Promise.resolve(books);
-    const bookList = await getBooks();
-    return res.status(200).send(JSON.stringify(bookList, null, 4));
+    const response = await axios.get('http://localhost:5000/books');
+    return res.status(200).send(JSON.stringify(response.data, null, 4));
   } catch (error) {
-    return res.status(500).json({ message: "Error retrieving book list" });
+    return res.status(500).json({ message: "Error retrieving book list", error: error.message });
   }
 });
 
@@ -36,19 +40,15 @@ public_users.get('/', async function (req, res) {
 public_users.get('/isbn/:isbn', async function (req, res) {
   const isbn = req.params.isbn;
   try {
-    const getBookByISBN = (isbn) => {
-      return new Promise((resolve, reject) => {
-        if (books[isbn]) {
-          resolve(books[isbn]);
-        } else {
-          reject("Book not found");
-        }
-      });
-    };
-    const book = await getBookByISBN(isbn);
-    return res.status(200).json(book);
+    const response = await axios.get('http://localhost:5000/books');
+    const bookData = response.data;
+    if (bookData[isbn]) {
+      return res.status(200).json(bookData[isbn]);
+    } else {
+      return res.status(404).json({ message: "Book not found" });
+    }
   } catch (error) {
-    return res.status(404).json({ message: error });
+    return res.status(500).json({ message: "Error retrieving book details", error: error.message });
   }
 });
 
@@ -56,22 +56,18 @@ public_users.get('/isbn/:isbn', async function (req, res) {
 public_users.get('/author/:author', async function (req, res) {
   const author = req.params.author;
   try {
-    const getBooksByAuthor = (author) => {
-      return new Promise((resolve, reject) => {
-        const matchingBooks = Object.values(books).filter(
-          (book) => book.author.toLowerCase() === author.toLowerCase()
-        );
-        if (matchingBooks.length > 0) {
-          resolve(matchingBooks);
-        } else {
-          reject("No books found by this author");
-        }
-      });
-    };
-    const filteredBooks = await getBooksByAuthor(author);
-    return res.status(200).json(filteredBooks);
+    const response = await axios.get('http://localhost:5000/books');
+    const bookData = response.data;
+    const matchingBooks = Object.values(bookData).filter(
+      (book) => book.author.toLowerCase() === author.toLowerCase()
+    );
+    if (matchingBooks.length > 0) {
+      return res.status(200).json(matchingBooks);
+    } else {
+      return res.status(404).json({ message: "No books found by this author" });
+    }
   } catch (error) {
-    return res.status(404).json({ message: error });
+    return res.status(500).json({ message: "Error retrieving books by author", error: error.message });
   }
 });
 
@@ -79,22 +75,18 @@ public_users.get('/author/:author', async function (req, res) {
 public_users.get('/title/:title', async function (req, res) {
   const title = req.params.title;
   try {
-    const getBooksByTitle = (title) => {
-      return new Promise((resolve, reject) => {
-        const matchingBooks = Object.values(books).filter(
-          (book) => book.title.toLowerCase() === title.toLowerCase()
-        );
-        if (matchingBooks.length > 0) {
-          resolve(matchingBooks);
-        } else {
-          reject("No books found with this title");
-        }
-      });
-    };
-    const filteredBooks = await getBooksByTitle(title);
-    return res.status(200).json(filteredBooks);
+    const response = await axios.get('http://localhost:5000/books');
+    const bookData = response.data;
+    const matchingBooks = Object.values(bookData).filter(
+      (book) => book.title.toLowerCase() === title.toLowerCase()
+    );
+    if (matchingBooks.length > 0) {
+      return res.status(200).json(matchingBooks);
+    } else {
+      return res.status(404).json({ message: "No books found with this title" });
+    }
   } catch (error) {
-    return res.status(404).json({ message: error });
+    return res.status(500).json({ message: "Error retrieving books by title", error: error.message });
   }
 });
 
